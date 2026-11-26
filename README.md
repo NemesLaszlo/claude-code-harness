@@ -70,7 +70,6 @@ git and bash (Git for Windows on Windows). No `gh`, `jq` or `ffmpeg` needed. The
 
 | Skill | Source | License |
 |---|---|---|
-| `start-work`, `review-plan`, `review-code`, `finish-work` | adapted from the WriteableFileProviders harness | see upstream |
 | `code-structure` | adapted from [michaelshimeles/skills](https://github.com/michaelshimeles/skills) | see upstream |
 | `unslop` | [cursor/plugins (pstack)](https://github.com/cursor/plugins/tree/main/pstack/skills/unslop) | MIT (in folder) |
 

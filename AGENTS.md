@@ -91,7 +91,10 @@ It strips AI tells (em dashes, filler, hedging, puffery, bold-label lists) and s
 - Write code for a plan-size change before the plan is approved, or call work done before `review-code` is clean.
 - Commit, push, branch, stash, reset or clean without the owner asking.
 - Read or print secrets: `.env`, user secrets, keys, connection strings, tokens. Never put one in code, a test, a
-  log, a plan, a commit, a permission rule or a shell command line.
+  log, a plan, a commit, a permission rule or a shell command line. A .NET app's `appsettings*.json` is the
+  exception to reading: a feature may need a new settings block there, so it is read and edited like code, but a
+  secret value in it (a password, a key, a token) never leaves the file, and a new secret setting ships empty with
+  the real value in user secrets or the environment.
 - Weaken a test, an analyzer, a warning setting or a review step to make a change pass.
 - Change a hard invariant or one-way door below without the owner's decision recorded.
 
@@ -117,7 +120,6 @@ Fill these in when dropping this file into a workspace. Every rule is written on
 
 | Skill | Source |
 |---|---|
-| `start-work`, `review-plan`, `review-code`, `finish-work` | adapted from the WriteableFileProviders harness (itself from kinetic-platform's), changed for multi-repo workspaces, uncommitted work, `_Plans/` folders, review tiers and the fable/opus split |
-| `plan-feature`, `implement`, `investigate`, `security-scan` | this collection |
+| `start-work`, `plan-feature`, `review-plan`, `implement`, `review-code`, `finish-work`, `investigate`, `security-scan` | this collection |
 | `code-structure` | adapted from [michaelshimeles/skills](https://github.com/michaelshimeles/skills) |
 | `unslop` | vendored from [cursor/plugins (pstack)](https://github.com/cursor/plugins/tree/main/pstack/skills/unslop) (MIT); frontmatter edited so agents apply it unprompted |

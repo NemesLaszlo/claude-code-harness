@@ -1,8 +1,7 @@
 // The deep tier of review-code and review-plan, for Claude Code's Workflow tool: a shared manifest of the rules at
 // stake, every lens as its own agent, a reconcile pass that may only shrink the list, each serious finding refuted
 // by the other model, three voters on the rest, and a synthesis. The lens text lives in the skills' lenses.md and in
-// the workspace's REVIEW.md, so every tier reads the same lenses; this file holds only the machinery. Adapted from
-// the WriteableFileProviders review engine (itself from kinetic-platform's).
+// the workspace's REVIEW.md, so every tier reads the same lenses; this file holds only the machinery.
 //
 // Run: Workflow({ scriptPath: ".claude/skills/review-code/scripts/review.workflow.js", args })
 //   code:  { kind: "code",  label, pack, plan?, projectLenses?, model?, readOnly? }  pack from scope.sh (work/files/since/commits)
