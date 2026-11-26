@@ -123,4 +123,4 @@ Your architecture in one sentence: **Actions orchestrate domain rules, while the
 | Angular | Smart/container components, route resolvers, facade services holding state | Injectable services wrapping `HttpClient`, caching, auth token handling, feature-agnostic utilities |
 | Node / Next.js | Route handlers, server actions, command handlers | Modules wrapping SDKs, queues, mail, storage |
 
-Verification after extracting: typecheck, lint, run the affected tests, then prove one flow end to end with `/evidence-driven-testing`.
+Verification after extracting: typecheck, lint, run the affected tests, then prove one flow end to end and keep the evidence (AGENTS.md, Evidence).

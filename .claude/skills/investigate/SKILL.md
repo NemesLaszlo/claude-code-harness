@@ -5,14 +5,13 @@ argument-hint: "[problem description]"
 context: fork
 agent: deepdive
 background: false
-allowed-tools: Bash(git branch *), Bash(git log *), Bash(git status *)
+allowed-tools: Bash(bash .claude/scripts/repos.sh*), Bash(git -C * log*), Bash(git -C * status*), Bash(git -C * diff*)
 ---
 
 ## Context
 
-- Current branch: !`git branch --show-current || true`
-- Recent commits: !`git log --oneline -10 || true`
-- Modified files: !`git status --short || true`
+- Repos: !`bash .claude/scripts/repos.sh 2>/dev/null || true`
+- Use `git -C <repo> log`, `status` and `diff` for the repo in question: the workspace root is often not a repo.
 
 ## Your Task
 
@@ -45,4 +44,4 @@ Produce a structured **DeepDive Handoff** with:
 - **Open Questions**: Anything uncertain
 - **How to Verify**: How to test that a fix works
 
-Do NOT write code or implement fixes. Produce analysis that Clean Code Architect can act on. End with: "Next: `/new-feature` to isolate, then hand this handoff to Clean Code Architect, or `/plan-feature` if the fix spans several tasks."
+Do NOT write code or implement fixes. Produce analysis that Clean Code Architect can act on. End with: "Next: hand this handoff to Clean Code Architect, or `/plan-feature` if the fix spans several tasks."

@@ -58,9 +58,11 @@ Mark checklist items **N/A** with a one-line justification when they genuinely d
 Understand the environment before planning:
 
 1. **Read project documentation**
-   - `CLAUDE.md` — project instructions, active agents, conventions
-   - `README.md` — project overview, features, architecture
-   - Any `docs/` directory — specs, ADRs, domain docs
+   - `AGENTS.md` — the workspace layout, commands and checks, hard invariants and one-way doors
+   - `REVIEW.md` — the questions every review of this plan and its code will answer, and the sensitive areas
+   - `CLAUDE.md` of each repo involved — conventions and patterns
+   - `README.md`, any `docs/` directory — specs, ADRs, domain docs
+   - `_Plans/` — open plans that touch the same code, and `_Plans/_Done/` for past decisions in this area
 
 2. **Understand the codebase structure**
    - Project layout, key directories, entry points
@@ -76,6 +78,12 @@ Understand the environment before planning:
    - Business rules, entities, relationships
    - User roles and permissions model
    - External integrations and dependencies
+
+### Reading files
+
+When a native tool (Read, Grep, Glob) fails on a path, fall back once: a Unix command (`cat`, `grep -rn`, `find`), then
+PowerShell (`Get-Content`, `Select-String`, `Get-ChildItem`). If all three fail, say which file you could not read and
+plan around it; never repeat a failed command or guess its content.
 
 ---
 
@@ -201,7 +209,7 @@ Once tasks are validated, build and validate the implementation plan.
 - **Migration strategy**: Database migrations needed? Feature flags for rollout? Backwards compatibility maintained?
 - **Risk areas**: Complex integrations, migration risks, performance concerns, third-party API limits?
 - **Verification plan**: How do we prove it works? Manual test steps + automated test expectations
-- **Evidence plan**: What before/after proof each task will produce (`/evidence-driven-testing`): recording or screenshots for UI, measured numbers or output pairs for everything else
+- **Evidence plan**: What before/after proof each task will produce (AGENTS.md, Evidence): screenshots or a live checklist for UI, request and response pairs, test counts or measured numbers for everything else
 
 ### Output Format
 

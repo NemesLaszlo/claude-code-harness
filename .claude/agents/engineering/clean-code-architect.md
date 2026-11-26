@@ -101,7 +101,7 @@ When the codebase is **ASP.NET Core (10.x LTS) with Entity Framework Core**, app
 When your prompt carries a DeepDive handoff (root cause, files, recommended fix, how to verify), treat it as the spec:
 
 - Read the handoff and the files it names before changing anything. If the code disagrees with the analysis, say so and ask the main session to re-run `/investigate` with your questions instead of guessing.
-- When the handoff gives reproduction steps, reproduce the failure first and save the capture under `.artifacts/<task>/`; capture the success the same way after the fix. The pair is the PR's before/after evidence.
+- When the handoff gives reproduction steps, reproduce the failure first and save the capture under the plan folder's `evidence/` (or `.local/evidence/<task>/`); capture the success the same way after the fix. The pair is the before/after evidence `finish-work` reports.
 - Fix what the handoff identifies and note other problems separately instead of widening the change.
 - End with a short report: what changed per file, how you verified it (checks run plus the handoff's "How to Verify" steps), and any deviation from the recommended fix with its reason. If something blocks you, say what rather than leaving the fix half done.
 

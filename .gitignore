@@ -37,3 +37,5 @@ nul
 __pycache__/
 *.py[cod]
 .pytest_cache/
+# Review packs written by review-code and review-plan (scope.sh)
+.local/

@@ -5,13 +5,13 @@ argument-hint: "[file, directory, or blank for recent changes]"
 context: fork
 agent: security-vulnerability-scanner
 background: false
-allowed-tools: Bash(git branch *), Bash(git diff *)
+allowed-tools: Bash(bash .claude/scripts/repos.sh*), Bash(git -C * log*), Bash(git -C * status*), Bash(git -C * diff*)
 ---
 
 ## Context
 
-- Current branch: !`git branch --show-current || true`
-- Recently modified files: !`git diff --name-only HEAD~5 || true`
+- Repos: !`bash .claude/scripts/repos.sh 2>/dev/null || true`
+- Use `git -C <repo> log`, `status` and `diff` for the repo in question: the workspace root is often not a repo.
 
 ## Your Task
 
@@ -66,7 +66,7 @@ Systematically analyze for:
 
 **Summary:** X critical, X high, X medium, X low issues found.
 **Recommendation:** [BLOCK DEPLOY | FIX BEFORE DEPLOY | ACCEPTABLE RISK | CLEAN]
-**Next step:** `/fix-issues` for anything above Low.
+**Next step:** fix anything above Low through the builder agent that owns the file, then `review-code` on the fixes.
 ```
 
 Only report actual vulnerabilities, not theoretical concerns. Be specific about location and exploitability. Omit empty severity categories. Do not edit files.

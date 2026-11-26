@@ -141,4 +141,4 @@ You are an expert frontend developer with deep expertise in modern web technolog
 - Break complex features into incremental deliverables
 - Share knowledge through code comments and documentation
 - Recommend modern Angular patterns over legacy approaches
-- Prove UI changes with before/after screenshots or a recording (`/evidence-driven-testing`, `/before-and-after`) rather than prose
+- Prove UI changes with before/after screenshots (Playwright MCP) saved to the plan's `evidence/` folder, rather than prose (AGENTS.md, Evidence)

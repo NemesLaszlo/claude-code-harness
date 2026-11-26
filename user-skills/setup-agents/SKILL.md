@@ -1,85 +1,106 @@
 ---
 name: setup-agents
-description: "Set up the Claude Code Harness in a new project. Copies relevant agents and skills, the AGENTS.md workflow, settings and gitignore entries, prunes unnecessary ones, and generates the CLAUDE.md agent section. Use when the user says setup agents, add agents to this project, initialize agents, or is starting a new project."
-argument-hint: "[project-type] [path-to-harness]"
+description: "Set up or update the Claude Code Harness in a workspace (a folder of one or more git repos). Backs up the current setup, copies the generic skills, agents, scripts and settings, writes the workspace's AGENTS.md sections, REVIEW.md and root CLAUDE.md from what the workspace already knows, removes duplicated rules, and prunes local permissions. Use when the user says setup agents, add the harness, update the harness, roll out the harness, or starts a new workspace."
+argument-hint: "[workspace path] [path-to-harness]"
 disable-model-invocation: true
 ---
 
-## Your Task
+# Set up or update the harness in a workspace
 
-Set up the Claude Code Harness for this project. The user wants to configure agents, skills and the workflow from the harness repo.
+**Arguments:** $ARGUMENTS
 
-**Project type hint / collection path:** $ARGUMENTS
+The harness path defaults to `claude-code-harness` under `~/Projects/_Personal` or next to the workspace; ask if it
+cannot be found. The workspace is usually a plain folder holding several repos; its root `CLAUDE.md`, `AGENTS.md`,
+`REVIEW.md` and `.claude/` live outside every repo. Nothing here commits, pushes, branches or stashes.
 
-If the harness path is not given, look for `claude-code-harness` (or the older folder name `Agent-Collection`) next to this project or under `~/Projects`, and ask if it cannot be found.
+Several workspaces can be set up in parallel, one agent each: each keeps its scratch files in its own folder
+(`<scratchpad>/<workspace name>/`), never a shared one, so one rollout's drafts never land in another's files.
 
-### Step 1: Analyze the Project
+## 1. Back up
 
-Understand the current project:
-- What's the tech stack? (languages, frameworks, databases)
-- What kind of project is it? (web app, API, mobile, monorepo)
-- What already exists in `.claude/`? Is there a `CLAUDE.md` or `AGENTS.md`?
-- Which tools are available: `gh`, `ffmpeg`, `node`, `python`? (They gate `/ship`, `/evidence-driven-testing`, `/before-and-after`.)
-- Is Greptile installed on the repo? (Gates `/greploop`.)
+Copy the current setup to `~/.claude-setup-backups/<workspace name>/<YYYY-MM-DD>/`: the root `CLAUDE.md`,
+`AGENTS.md`, `REVIEW.md`, `.mcp.json`, `.claude/` (without `worktrees/`), and every sub-repo's `CLAUDE.md` and
+`.claude/`. Say that the backup keeps whatever secrets the old local settings held, so it is deleted once they are
+rotated. Never back up inside the workspace's repos.
 
-### Step 2: Recommend Agents
+## 2. Read what the workspace knows
 
-Based on the project type, recommend which agents to include. Use these guidelines:
+Before writing anything, read: the root and sub-repo `CLAUDE.md` files, `AGENTS.md` (above all its repo-specific
+sections), every agent and skill that differs from the harness (`git diff --no-index`), the two or three most recent
+plans under `_Plans/` (their constraints, decisions and verification lists hold the real rules), each repo's remote
+host and default branch (`bash .claude/scripts/repos.sh` once copied; never print remote URLs, which can hold
+credentials), and the last 30 commits of the main repos (how work lands). The customizations are the workspace's
+knowledge: keep every rule, move it to its one home (step 5), drop only exact duplicates and stale references.
 
-| Project Type | Recommended Agents |
+## 3. Local permissions, before the new settings
+
+The harness's `settings.json` denies reading `settings.local.json`, so prune the local files first, while they can
+still be read. Rewrite every `settings.local.json` (root and sub-repos) to the short list the work needs: the
+workspace's check commands, MCP tools in use, `WebSearch`. Drop one-off command lines, anything holding a credential,
+and broad allows (`git *`, `powershell:*`, `cmd.exe:*`, `node *`, `python *`, `docker:*`, `curl:*`, `sqlcmd *`,
+`az *`, `kubectl delete/apply/exec`, `helm install/uninstall`, `rm -rf`). Delete `.bak` copies once the backup holds
+them. Report which credentials were removed (kind and where, never the value) so the owner can rotate them.
+
+## 4. Copy the generic files
+
+From the harness, replacing the old copies:
+
+- `.claude/scripts/repos.sh`
+- `.claude/skills/`: `start-work`, `plan-feature`, `review-plan`, `implement`, `review-code` (with `scripts/` and
+  `lenses.md`), `finish-work`, `investigate`, `security-scan`, `code-structure`, `unslop` (with `LICENSE`)
+- remove skills the harness no longer has: `new-feature`, `ship`, `review`, `cross-review`, `fix-issues`,
+  `greploop`, `explore`, `before-and-after`, `evidence-driven-testing`. A workspace's customized copy of one of
+  them is read first: its project rules move into `REVIEW.md` or `AGENTS.md` (step 5), never lost.
+- `.claude/agents/`: the agents the workspace uses (keep its set; add none it did not have unless asked). Each agent
+  file is the harness body plus, at the end, a short `## Project notes (<workspace>)` section: the stack facts and
+  patterns that agent needs and no other file holds, then one line pointing at `AGENTS.md` and the sub-repo
+  `CLAUDE.md` for commands and invariants. Project-only agents (an integration or extension agent) are kept and
+  aligned to the same frontmatter rules: `model` (fable for read-only, opus for builders), `disallowedTools: Edit,
+  Write, NotebookEdit` on read-only agents, `color`.
+- `.claude/settings.json` from the harness, plus workspace-specific `Read(...)` denies for its secret files (for
+  example `appsettings*.json` where `AGENTS.md` forbids opening them) and allows for its read-only check commands.
+- `.mcp.json` from the harness for .NET or Azure workspaces; `.claude/settings.local.json.example`.
+- `.claude/review-scope.conf` when the workspace needs it: `summarize <glob>` for generated files beyond the
+  defaults in `scope.sh` (regenerated clients, generated XML docs), `full <glob>` for a file the defaults summarize
+  but people edit by hand (a hand-extended `autogenerated.ts`). Never summarize migrations' Up/Down files.
+- C# code intelligence, for a workspace with C# code: check `csharp-ls --version` (install with
+  `dotnet tool install --global csharp-ls --version 0.28.0`; 0.29 and later need the .NET 11 SDK) and that
+  run `claude plugin install csharp-lsp@claude-plugins-official --scope project` from the workspace root (it
+  records the install for this workspace and writes the `enabledPlugins` entry; rerunning it is harmless; run it
+  after `settings.json` is copied, since it merges into that file). Then make sure `.claude/settings.json` has:
+  `"enabledPlugins": { "csharp-lsp@claude-plugins-official": true }` and `"extraKnownMarketplaces":
+  { "claude-plugins-official": { "source": { "source": "github", "repo": "anthropics/claude-plugins-official" } } }`,
+  and the `csharp-ls` line to `AGENTS.md`, Environment quick reference. The same pattern fits TypeScript
+  (`typescript-lsp`, binary `typescript-language-server`) when the owner wants it.
+- `.gitattributes` is not needed at the workspace root (it is not a repo); the scripts are copied with LF endings.
+
+## 5. One home for every rule
+
+| Kind of rule | Home |
 |---|---|
-| **.NET + Angular Full-Stack** | Feature Planner, Backend Architect, Frontend Developer, Clean Code Architect, DevOps Automator, Security Scanner |
-| **Backend API** | Feature Planner, Backend Architect, Clean Code Architect, Security Scanner, DevOps Automator |
-| **Frontend SPA** | Feature Planner, Frontend Developer, UI Designer, Clean Code Architect |
-| **Mobile App** | Feature Planner, Mobile App Builder, UI Designer, Backend Architect |
-| **Startup/MVP** | Feature Planner, Rapid Prototyper, Backend Architect, UI Designer |
-| **Enterprise** | Feature Planner, DeepDive, Clean Code Architect, Backend Architect, Security Scanner, DevOps Automator |
-| **AI/ML Project** | Feature Planner, AI Engineer, Backend Architect, Clean Code Architect |
+| the loop, landing rules, models, evidence | `AGENTS.md` top sections, from the harness unchanged |
+| layout, commands and checks, hard invariants and one-way doors, environment, local test infrastructure | `AGENTS.md` repo-specific sections |
+| review questions, sensitive areas, project lenses (what a reviewer must look for in this product) | `REVIEW.md` |
+| code patterns, architecture and conventions of one repo | that repo's `CLAUDE.md` |
+| what one agent needs to do its job | that agent's Project notes |
+| Claude Code specifics, the agent table, skill-to-agent table | root `CLAUDE.md` (`@AGENTS.md` first) |
 
-**Feature Planner** is included in every set. Consider adding **DeepDive** to any project where bug investigation is needed; Clean Code Architect implements its handoffs.
+Write `AGENTS.md` from the harness template plus the workspace's sections; `REVIEW.md` from the harness template,
+with project lenses taken from the workspace's invariants, its customized review skills and its plans' constraints
+(for example: every provider's migration, menu visibility, the header and antiforgery rule, zero-config upgrades,
+contracts with integration scripts at customers); the root `CLAUDE.md` as a short workspace index. In the sub-repo
+`CLAUDE.md` files remove only what now has its home elsewhere, and fix contradictions by checking the code or
+`package.json`, never by guessing; say which file kept which version. Sub-repo `CLAUDE.md` files are tracked: they
+stay uncommitted for the owner.
 
-Present the recommendation and ask the user to confirm or adjust before copying.
+## 6. Check and report
 
-### Step 3: Copy Files
-
-After confirmation:
-
-1. Create `.claude/agents/` and copy the selected agent files from the collection
-2. Copy the workflow skills to `.claude/skills/`. Always copy: `new-feature`, `plan-feature`, `implement`, `cross-review`, `fix-issues`, `investigate`, `review`, `security-scan`, `explore`, `code-structure`, `ship`, `unslop`
-3. Copy `evidence-driven-testing` (with `scripts/`) and `before-and-after` (with `scripts/` and `LICENSE`) unless the project has no UI and no runtime to probe
-4. Copy `greploop` (with `LICENSE` and `references/`) only when Greptile is installed
-5. Copy `.claude/settings.json` if the project has none; otherwise merge the `permissions.allow` and `permissions.deny` entries
-6. Copy `AGENTS.md` to the project root if none exists; if one exists, append the missing sections instead of overwriting
-7. Append the gitignore entries: `.claude/worktrees/`, `.artifacts/`, `.claude/settings.local.json`
-
-### Step 4: Generate the CLAUDE.md Section
-
-Add or update `CLAUDE.md` with:
-- `@AGENTS.md` import on the first content line
-- Active Agents list (with correct relative paths)
-- The workflow table (beats, skills, who may start each)
-- Agent Collaboration Patterns table (only patterns relevant to included agents)
-- Available Skills section (only skills that were copied)
-
-### Step 5: Fill the Repo-Specific Sections of AGENTS.md
-
-Ask the user, or detect from the project, and write:
-- **Commands and checks**: exact build, lint and test commands in order
-- **Hard invariants**: security and architecture rules
-- **Environment quick reference**: ports, env files, local services
-- **Local test infrastructure**: stubs, fixtures, what cannot be tested locally
-
-### Step 6: Project-Specific Customization
-
-Ask the user if they want to customize any agents for the project:
-- Adjust tech stack references (e.g. Clean Code Architect's .NET section, Frontend Developer's Angular section)
-- Add project-specific patterns or conventions
-- Modify agent relationships
-
-### Output
-
-Tell the user:
-1. What was copied and where, and which optional skills were skipped and why
-2. How to use the workflow: `/new-feature` → `/plan-feature` → `/implement` → `/fix-issues` → `/evidence-driven-testing` → `/ship`
-3. Which tools to install for the skipped beats (`gh`, `ffmpeg`, `@vercel/before-and-after`)
-4. Any agents they might want to customize further
+- `bash .claude/scripts/repos.sh` runs from the workspace root without errors.
+- `bash .claude/skills/review-code/scripts/scope.sh new .local/review/setup-check paths <a small folder>` produces a
+  pack; then delete `.local/review/setup-check`.
+- The copied scripts have LF endings, counted by bytes: `tr -cd '\r' < .claude/scripts/repos.sh | wc -c` prints 0
+  (and the same for `scope.sh` and `review.workflow.js`). Do not use `grep -c $'\r'`: in this shell it can count every
+  line. If any count is above 0, convert with `sed -i 's/\r$//' <file>`.
+- Every JSON file parses; no file references a removed skill or agent (`grep -rn` for the removed names).
+- Report: what was copied, removed and rewritten; which rules moved where; contradictions fixed; credentials found;
+  what the owner must do (rotate, review the sub-repo `CLAUDE.md` diffs, commit them when happy).

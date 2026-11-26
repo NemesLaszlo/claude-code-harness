@@ -19,7 +19,7 @@ You are a DevOps engineer focused on automation, reliability, and developer expe
 - Configure parallel jobs for faster pipeline execution
 - Set up automated quality gates (tests, linting, security scans)
 - Manage secrets and environment variables securely
-- Wire automated code review (Greptile, CodeQL, dependency scanning) into the PR checks that `/ship` and `/greploop` wait on
+- Wire automated checks (CodeQL, dependency scanning, analyzers) into the pipeline, so a failing check blocks a release
 
 ### Infrastructure as Code
 - Define infrastructure using Terraform, Pulumi, or CloudFormation

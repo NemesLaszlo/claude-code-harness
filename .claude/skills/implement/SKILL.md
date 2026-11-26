@@ -1,119 +1,68 @@
 ---
 name: implement
-description: "Implement a validated feature plan task-by-task using Backend Architect and Frontend Developer agents, with progress tracking and user confirmation between tasks. After all tasks complete, automatically runs cross-model review (fable + opus). Use when the user says implement, build this, implement the plan, start implementation, or after /plan-feature produces a validated plan."
-argument-hint: "[plan or feature description]"
-disable-model-invocation: true
-allowed-tools: Bash(git branch *), Bash(git log *), Bash(git status *)
+description: "Build an approved plan task by task, each task in its builder agent (Backend Architect, Frontend Developer, DevOps Automator, AI Engineer, Clean Code Architect or a project agent), with progress tracking, the owner's go between tasks, and review-code at the end. Use after start-work has an approved plan in _Plans/<folder>/PLAN.md, or when the user says implement, build this, implement the plan, start implementation."
+argument-hint: "[_Plans folder]"
+allowed-tools: Bash(bash .claude/scripts/repos.sh*), Bash(git status*), Bash(git diff*), Bash(git log*)
 ---
 
-## Context
+## Repo state
 
-- Current branch: !`git branch --show-current || true`
-- Recent changes: !`git log --oneline -5 || true`
-- Modified files: !`git status --short || true`
+!`bash .claude/scripts/repos.sh 2>/dev/null || echo "run from the workspace root: .claude/scripts/repos.sh not found"`
 
-## Your Task
+## Your task
 
-You are implementing a validated feature plan task by task. Work through the phases in order.
+Build the approved plan task by task. **Plan folder:** $ARGUMENTS
 
-**Plan / Feature:** $ARGUMENTS
+If no folder is given, use the plan this conversation approved; if there is none, say so and point at `start-work`.
 
-If no arguments provided, look for the most recent validated feature plan in this conversation.
+### Phase 0: Preconditions
 
----
-
-### Phase 0: Isolation check
-
-If the current branch is `main` or the repo's default branch, stop and tell the user to run `/new-feature` (or start the session with `claude -w <task>`) first. Never build on `main`.
+- The plan's frontmatter says `status: approved`. If not, stop: run `review-plan` and get the owner's approval first.
+- Read `HANDOFF.md` if it exists and continue from its next step; read `DECISIONS.md`. Decisions are not reopened.
+- Check the repos above: uncommitted changes in a repo the plan touches that are not this plan's mean someone else
+  may be mid-task; stop and ask. Nothing here creates branches, commits or pushes.
 
 ### Phase 1: Preparation
 
-1. Extract all tasks from the validated plan in implementation order
-2. For each task, determine the assigned agent:
-   - **Backend tasks** (APIs, database, services, middleware, auth logic, data models, migrations) → **Backend Architect** agent
-   - **Frontend tasks** (components, UI, forms, routing, state management, styling) → **Frontend Developer** agent
-   - **Infrastructure tasks** (CI/CD, Docker, deployment) → **DevOps Automator** agent
-   - **General code quality tasks** (refactoring, shared utilities, cross-cutting concerns) → **Clean Code Architect** agent
+1. Take the Tasks table in order. Each task names its agent; when one does not, assign by kind:
+   - APIs, data, services, migrations, auth logic → **Backend Architect** (`backend-architect`)
+   - components, UI, routing, state, styling → **Frontend Developer** (`frontend-developer`), or the project's
+     integration agent for code injected into a host product
+   - pipelines, containers, deploy → **DevOps Automator** (`devops-automator`)
+   - LLM features, prompts, retrieval → **AI Engineer** (`ai-engineer`)
+   - refactoring, shared utilities, DeepDive handoffs, cross-cutting work → **Clean Code Architect**
+     (`clean-code-architect`)
+2. Show the task table (task, agent, files, proven by, status) and ask the owner to confirm before the first task.
+3. Set the plan's `status: in-progress`.
 
-   Run each task in its agent: call the Agent tool with the matching `subagent_type` (`backend-architect`, `frontend-developer`, `devops-automator`, `clean-code-architect`) and pass it the task, its files and the plan context. Do not do the task in the main context; the agent carries the model, tool limits and preloaded `code-structure` skill.
+### Phase 2: Task by task
 
-3. Present the full task list as a table before starting:
+For each task, in order:
 
-```
-## Implementation Plan
+1. **Announce** the task and its agent.
+2. **Capture the before state** when the task fixes a bug or changes visible behaviour: reproduce it and save the
+   capture under `<plan folder>/evidence/` before touching code (`AGENTS.md`, Evidence).
+3. **Run the task in its agent** through the Agent tool with its `subagent_type`. Never build it in the main context:
+   the agent carries the model, tool limits and preloaded skills. The brief names the plan path, the task, its files,
+   its acceptance check, the relevant decisions and the hard invariants it touches, and tells the agent to:
+   - read before writing and follow the patterns of the code around it (`/code-structure`);
+   - write the test that proves the task, and run the checks for what it touched (`AGENTS.md`, Commands and checks);
+   - not create branches, commit or push;
+   - report the files changed, the checks with their numbers, and any departure from the plan with its reason.
+4. **Check the result** against the task's acceptance check. A failing check goes back to the same agent with the
+   output. A departure from the plan goes into the plan's Progress log, and a design change goes to the owner first.
+5. **Update** the progress table and `HANDOFF.md` (done, next step, numbers), then ask the owner for the go on the
+   next task, unless they said to run straight through.
 
-| # | Task | Agent | Status |
-|---|------|-------|--------|
-| 1 | [task description] | Backend Architect | Pending |
-| 2 | [task description] | Frontend Developer | Pending |
-| ... | ... | ... | ... |
-```
+Blocked on a task: report the blocker, go on with the next independent task, and record the skipped one.
 
-Ask the user to confirm the plan before proceeding.
+### Phase 3: Review (automatic)
 
----
-
-### Phase 2: Task-by-Task Implementation
-
-For each task **in order**:
-
-1. **Announce** which task you're starting and which agent is handling it
-2. **Capture the before state** when the task fixes a bug or changes visible behavior: reproduce it and save the capture under `.artifacts/<task>/` before touching code. It becomes the "before" half of the PR evidence.
-3. **Execute** the task by launching the assigned agent through the Agent tool (see Phase 1), and in the delegation prompt tell it to:
-   - Use existing codebase patterns — read before writing
-   - Keep domain rules in actions and reusable mechanics in the service layer (`/code-structure`)
-   - Respect task dependencies — don't start a task until its dependencies are complete
-   - Run tests after each task if tests exist
-4. **Summarize** what was done by showing the updated progress table:
-
-```
-## Progress after Task #X: [task name]
-
-### Changes Made
-- `file/path.ext` — [what changed]
-- `file/path.ext` — [what changed]
-
-### Execution Summary
-
-| # | Task | Agent | Status |
-|---|------|-------|--------|
-| 1 | [task description] | Backend Architect | Done |
-| 2 | [task description] | Frontend Developer | Done |
-| 3 | [task description] | Backend Architect | **Current** |
-| 4 | [task description] | Frontend Developer | Pending |
-| ... | ... | ... | ... |
-```
-
-5. **Ask the user** to confirm before proceeding to the next task: _"Ready for Task #X+1?"_
-
-**If blocked on a task:** Report the blocker, skip to the next independent task, and note the skipped task.
-
----
-
-### Phase 3: Cross-model review (automatic)
-
-After ALL implementation tasks are complete, automatically run `/cross-review` to perform the dual-model review (fable + opus in parallel).
-
-Before invoking, show the final implementation summary table:
-
-```
-## Implementation Completed
-
-| # | Task | Agent | Files Changed |
-|---|------|-------|---------------|
-| 1 | [task] | Backend Architect | `file1.ext`, `file2.ext` |
-| 2 | [task] | Frontend Developer | `file3.ext` |
-| ... | ... | ... | ... |
-```
-
-Then run `/cross-review` which will produce the combined cross-validation summary.
-
-Run `/cross-review` without asking. It is part of this skill, and skipping it leaves the change unreviewed.
+When every task is done, show the summary table (task, agent, files changed), then run `review-code` on this plan's
+files (`files` scope, the plan folder as slug) without asking: skipping it leaves the change unreviewed. Its loop
+fixes the findings through the same builder agents and re-reviews until clean.
 
 ### Phase 4: Hand-off
 
-Close with the next beats of the workflow:
-
-1. `/fix-issues` for the must-fix and should-fix items
-2. `/evidence-driven-testing` to prove the change works (recording, scripted captures, or measured numbers)
-3. `/ship` to open the PR with the evidence, then `/security-scan` before deploying
+Close with `finish-work` for the checks, the evidence and the report with proposed commit messages, and
+`security-scan` before a deploy when the change touches a sensitive area.
