@@ -49,7 +49,7 @@ workspace/
 ├── _Plans/            # one folder per change; _Done/ when finished
 ├── Backend/  Frontend/  ...   # the repos, each with its own CLAUDE.md
 └── .claude/
-    ├── settings.json  # no attribution, secret reads and destructive git denied, read-only git allowed
+    ├── settings.json  # no attribution; read-only git, docs and curl allowed; secret reads and destructive git ask first
     ├── scripts/repos.sh
     ├── agents/
     └── skills/        # start-work plan-feature review-plan implement review-code finish-work
