@@ -65,7 +65,7 @@ From the harness, replacing the old copies:
 - Docker, for a workspace whose features or tests run containers: allow `Bash(docker *)` and
   `Bash(docker-compose *)`; put the prune commands, `docker volume rm`, `docker login` and `docker push` under
   `ask`. Add the "Docker for tests" rule to `AGENTS.md`, Local test infrastructure: any image a test needs
-  (database engines, an SMTP catcher such as Mailpit or smtp4dev, Azurite, MinIO, WireMock), containers named
+  (database engines, smtp4dev as the SMTP catcher, Azurite, MinIO, WireMock), containers named
   `<product>-test-<purpose>` on localhost ports and removed afterwards, mail only to the local catcher.
 - git rules name each repo: `Bash(git -C Backend status*)`, never `Bash(git -C * status*)`. A `*` before the git
   subcommand also approves options such as `-c`, which can run any command, and Claude Code warns about it.
