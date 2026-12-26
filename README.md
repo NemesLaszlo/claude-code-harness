@@ -29,7 +29,7 @@ Also: `investigate` (forked DeepDive, root cause), `security-scan` (forked scann
   without a yes, and a blocker there is never waived.
 - The scope comes from git, not a description: `scope.sh` writes a closed file list and the diff, works on uncommitted
   work across several repos, withholds secret files, and snapshots each round so the next one reviews only the
-  delta.
+  delta, also after a commit. It writes only below `.local/`.
 - Cost follows risk. A small fix gets one opus reviewer (two agents in all). A medium change gets fable on
   correctness and opus on design. The deep tier (one agent per lens, roughly 15 to 30 agents) is opt-in. Re-review
   rounds always use one reviewer.
